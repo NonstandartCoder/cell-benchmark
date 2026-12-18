@@ -1,0 +1,75 @@
+root: ./data/raw
+processed_root: ./data/processed
+results_root: ./results
+
+core: [DIC-C2DH-HeLa, Fluo-N2DL-HeLa, PhC-C2DL-PSC, Fluo-N2DH-SIM+, PhC-C2DH-U373]
+datasets:
+  DIC-C2DH-HeLa:
+    kind: real_2d
+    training_url: https://data.celltrackingchallenge.net/training-datasets/DIC-C2DH-HeLa.zip
+    published_size: 37 MB
+    core: true
+  Fluo-N2DL-HeLa:
+    kind: real_2d
+    training_url: https://data.celltrackingchallenge.net/training-datasets/Fluo-N2DL-HeLa.zip
+    published_size: 182 MB
+    core: true
+  PhC-C2DL-PSC:
+    kind: real_2d
+    training_url: https://data.celltrackingchallenge.net/training-datasets/PhC-C2DL-PSC.zip
+    published_size: 124 MB
+    core: true
+  Fluo-N2DH-SIM+:
+    kind: synthetic_2d
+    training_url: https://data.celltrackingchallenge.net/training-datasets/Fluo-N2DH-SIM+.zip
+    published_size: 91 MB
+    core: true
+    segmentation_track: synthetic_nuclei
+  PhC-C2DH-U373:
+    kind: real_2d
+    training_url: https://data.celltrackingchallenge.net/training-datasets/PhC-C2DH-U373.zip
+    published_size: 40 MB
+    core: true
+    segmentation_track: whole_cell_validated
+  Fluo-C2DL-MSC:
+    kind: real_2d
+    training_url: https://data.celltrackingchallenge.net/training-datasets/Fluo-C2DL-MSC.zip
+    published_size: 72 MB
+    core: false
+    mvp_candidate: true
+    segmentation_track: whole_cell_pending_model_audit
+  BF-C2DL-MuSC:
+    kind: real_2d
+    training_url: https://data.celltrackingchallenge.net/training-datasets/BF-C2DL-MuSC.zip
+    published_size: 1.2 GB
+    core: false
+    mvp_candidate: true
+    segmentation_track: whole_cell_pending_model_audit
+  Fluo-N3DH-CE:
+    kind: real_3d
+    training_url: https://data.celltrackingchallenge.net/training-datasets/Fluo-N3DH-CE.zip
+    published_size: 3.1 GB
+    core: false
+    extension_slot: lineage_3d
+    lineage_ground_truth: true
+    status: pending_3d_converter
+extension_slots:
+  # Slots are declared but not downloadable through this config: each becomes
+  # a dataset entry only after its blocker is resolved and an audit passes.
+  lineage_3d:
+    candidate: Fluo-N3DH-CE
+    why: complete CTC lineage trees (C. elegans embryo) extend axis 2 beyond 2D
+    blocker: 3D mask conversion and 3D rollout support are not implemented
+  death_ground_truth:
+    candidate: Pulfer et al., Scientific Data 12:593 (2025), DOI 10.1038/s41597-025-04632-6 (2P-IVM leukocyte death, mouse; Zenodo 14551288)
+    why: death F1 on real data beyond synthetic scenarios
+    scope: event-level death GT only (dying-cell trajectories/phases; living cells and divisions NOT annotated)
+    blocker: Zenodo dataset license unchecked; 3D-to-2D projection decision; HDF5/CSV adapter to canonical events.csv
+  low_frame_rate:
+    candidate: LFCT (bioRxiv 2026.05.30.728955; davislab.github.io/LFCT-dataset, Clemson) - 4 cell lines
+    why: axis 1 rollout stability under temporal sparsity; mitosis and entry/exit annotations
+    scope: cell identification, mitosis, movement, entry/exit; full lineage trees NOT claimed
+    blocker: modality and sampling interval unpublished; dataset size unconfirmed; file license audit
+usage_note: >-
+  Only official training archives are downloaded. Do not publish or mirror CTC data.
+  Check https://celltrackingchallenge.net/datasets/ before non-CTC public use.

@@ -1,0 +1,102 @@
+api_version: 1
+coordinates: normalized_by_frame_diagonal
+rollout: autoregressive_fixed_population
+train_sequences: ['01']
+test_sequences: ['02']
+graph:
+  # Neural models select adjacency at train/inference time via --graph-mode;
+  # conversion emits both families into edges.csv.gz with an edge_mode column.
+  modes: [knn, radius, knn_or_radius]
+  default: knn
+  radius_units: fraction_of_frame_diagonal
+  default_radius: 0.05
+methods:
+  persistence:
+    implementation: cellbench.models.statistical.PersistenceModel
+    fit: not_required
+    output: zero_displacement
+  constant_velocity:
+    implementation: cellbench.models.statistical.ConstantVelocityModel
+    fit: not_required
+    output: last_observed_or_predicted_displacement
+  prw:
+    implementation: cellbench.models.statistical.PRWModel
+    fit: Gaussian_mean_and_covariance_of_training_increments
+    output: stochastic_independent_displacement
+  ou:
+    implementation: cellbench.models.statistical.OUModel
+    fit: ridge_stabilized_full_matrix_AR1_on_velocity
+    output: stochastic_mean_reverting_velocity
+  cpm:
+    implementation: cellbench.models.cpm.CPMModel
+    fit: training_only_forward_calibration_of_mcs_per_frame
+    output: stochastic_lattice_centroid_displacement
+    terms: [adhesion, volume, surface, velocity_aligned_motility]
+    dynamics: random_boundary_copy_attempts_and_Metropolis_acceptance
+    real_ctc_initialization: disk_approximation_around_tracking_markers
+    reference: https://github.com/jtextor/cpm
+    reference_commit: f55e2bdafea9ce44a0a3315a596244c0d3edb2fc
+    reference_license: GPL-3.0
+    code_relation: independent_implementation_no_reference_source_copied
+  gnn:
+    implementation: cellbench.models.neural.GNNModel
+    dependency: torch
+    fit: MSE_next_displacement
+    graph: directed_knn_message_passing_without_PyG
+  diffusion:
+    implementation: cellbench.models.neural.ConditionalDiffusionModel
+    dependency: torch
+    fit: conditional_epsilon_prediction_DDPM
+    condition: current_knn_graph
+    reverse_sampling: full_ancestral_DDPM_chain
+  neural_sde:
+    implementation: cellbench.models.neural.NeuralSDEModel
+  mlp_history:
+    implementation: cellbench.models.tabular.MLPHistoryModel
+    dependency: torch
+    fit: MSE_next_displacement_on_per_cell_motion_density_features
+    features: [vx, vy, speed, nearest_neighbor_distance, neighbors_within_radius]
+    graph: none_per_cell_only
+  grad_boost:
+    implementation: cellbench.models.tabular.GradientBoostingModel
+    dependency: scikit-learn
+    fit: two_axis_HistGradientBoosting_on_per_cell_features
+    graph: none_per_cell_only
+  gns:
+    implementation: cellbench.models.gns.GNSModel
+    dependency: torch
+    fit: batched_unrolled_kstep_with_input_noise
+    recipe: Sanchez-Gonzalez et al. 2020, arXiv:2002.09405 (Encode-Process-Decode)
+    graph: directed_knn_message_passing
+    capacity: latent_256_x_8_blocks
+  egnn:
+    implementation: cellbench.models.egnn.EGNNModel
+    dependency: torch
+    fit: batched_unrolled_kstep_with_input_noise
+    recipe: Satorras et al. 2021, arXiv:2102.09844 (E(n)-equivariant)
+    graph: directed_knn
+    equivariance: translations_rotations_reflections
+  foundation_big:
+    implementation: cellbench.models.foundation.FoundationBigModel
+    dependency: torch
+    capacity: hidden_256_x_6_layers_x_8_heads
+    pretraining: pooled_core_plus_synthetic_via_configs/pretrain_yaml
+    fine_tune: pretrained_path_from_models/pretrained_backbone
+  foundation_traj:
+    implementation: cellbench.models.foundation.FoundationTrajectoryModel
+    dependency: torch
+    pretrained_backbone: optional_path_missing_path_means_seeded_random_init_flagged_in_manifest
+    graph: none_attention_only
+    fit: Gaussian_transition_negative_log_likelihood
+    rollout: Euler_Maruyama_with_learned_drift_and_diagonal_diffusion
+capabilities:
+  positions: true
+  fixed_population: true
+  division: false
+  death: false
+  dense_mask_output: false
+notes:
+  - Track termination is not interpreted as death.
+  - All current methods preserve the initial set of track IDs during a rollout.
+  - Birth, division and death scores are outside the output capability of these position-only methods.
+  - Candidate datasets use their own horizons and are never merged into core AUC.

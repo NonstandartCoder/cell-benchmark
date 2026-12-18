@@ -1,0 +1,59 @@
+version: 0.2
+selection_principle: >-
+  Select data only after an object-identity and coverage audit across all segmenters.
+  Do not rank datasets by NF alone: missing cells can artificially reduce disagreement.
+model_aliases:
+  A: Cellpose-SAM (Cellpose 4)
+  B: Cellpose 3.1.1.3, cyto3
+  C: CellSAM general v1.2
+matching:
+  reference: CTC GT/TRA marker
+  assignment: mask_covering_largest_fraction_of_marker
+  minimum_marker_coverage: 0.5
+  unmatched_label: missing
+  shared_best_mask_label: merged
+  border_contact: report_separately
+  min_pairs_per_feature: 15
+reporting:
+  scopes: [dataset_pooled, sequence]
+  mandatory: [n, coverage, median_iou, border_fraction, missing, merged]
+  confidence_intervals: sequence_bootstrap_required_for_confirmatory_comparison
+tracks:
+  PhC-C2DH-U373:
+    object_type: whole_cell
+    status: external_pilot_complete
+    pairs:
+      A vs B: mvp
+      A vs C: mvp
+      B vs C: mvp
+      A vs GT: reference_where_available
+      B vs GT: reference_where_available
+      C vs GT: reference_where_available
+  DIC-C2DH-HeLa:
+    object_type: whole_cell
+    status: external_pilot_complete
+    pairs:
+      A vs B: mvp
+      A vs C: diagnostic_only_different_object
+      B vs C: diagnostic_only_different_object
+      A vs GT: reference_where_available
+      B vs GT: reference_where_available
+      C vs GT: diagnostic_only_different_object
+  Fluo-N2DH-SIM+:
+    object_type: synthetic_nuclei
+    status: controlled_corruption_candidate
+    reporting: separate_from_whole_cell
+  BF-C2DL-MuSC:
+    object_type: whole_cell
+    status: candidate_pending_all_model_audit
+  Fluo-C2DL-MSC:
+    object_type: whole_cell
+    status: candidate_pending_all_model_audit
+mvp_gate:
+  required_checks:
+    - all_models_segment_the_same_biological_object
+    - visual_audit_of_whole_cell_and_thin_protrusions
+    - coverage_and_n_reported_for_every_pair
+    - border_contact_missing_and_merge_rates_reported
+    - no_pair_selected_only_because_of_low_NF
+  numeric_acceptance_thresholds: pending_joint_pilot

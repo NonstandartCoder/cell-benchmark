@@ -1,0 +1,88 @@
+# Leaderboard protocol. The table is generated from results CSVs, never edited by hand.
+title: Cell Dynamics Benchmark — leaderboard
+status: scaffold_pending_full_runs
+
+# Column semantics: key = CSV column, direction = what counts as better.
+# Metrics marked '·' are context columns (spread/runtime), not ranked.
+columns:
+  - key: dataset
+    title: Набор
+    direction: context
+    description: core-набор CTC или синтетический lineage-сценарий
+    format: ""
+  - key: model
+    title: Модель
+    direction: context
+    description: метод из реестра моделей
+    format: ""
+  - key: run_status
+    title: Статус прогона
+    direction: context
+    description: full (полный прогон, несколько seed), proof (smoke-проверка исполняемости)
+    format: ""
+  - key: auc_error
+    title: AUC ошибки (↓)
+    direction: lower_is_better
+    description: площадь под кривой нормированного RMSE роллаута
+  - key: mean_pred_to_truth
+    title: Pred→GT (↓)
+    direction: lower_is_better
+    description: "однонаправленная ошибка: среднее расстояние от каждой предсказанной клетки до ближайшей эталонной"
+  - key: mean_truth_to_pred
+    title: GT→Pred (↓)
+    direction: lower_is_better
+    description: "однонаправленная ошибка: среднее расстояние от каждой эталонной клетки до ближайшей предсказанной"
+  - key: mean_coverage
+    title: Покрытие (↑)
+    direction: higher_is_better
+    description: доля стартовых треков, сопоставленных с эталоном на горизонте
+  - key: mean_count_mae
+    title: MAE числ. (↓)
+    direction: lower_is_better
+    description: средняя абсолютная ошибка численности популяции
+  - key: mean_topology_edge_f1
+    title: Топология F1 (↑)
+    direction: higher_is_better
+    description: F1 рёбер радиусного графа сцены между предсказанием и эталоном
+  - key: mean_msd_rel_error
+    title: MSD откл. (↓)
+    direction: lower_is_better
+    description: относительное отклонение кривой среднего квадрата смещения
+  - key: mean_vacf_curve_rmse
+    title: VACF RMSE (↓)
+    direction: lower_is_better
+    description: RMSE между кривыми автокорреляции скорости
+  - key: mean_neighbor_exchange_w1
+    title: Перестройки W1 (↓)
+    direction: lower_is_better
+    description: Wasserstein-1 между распределениями обновления соседей
+  - key: mean_speed_w1
+    title: Скорости W1 (↓)
+    direction: lower_is_better
+    description: Wasserstein-1 между распределениями пошаговых скоростей
+
+# Result sources. status labels appear in the table; proof runs are excluded
+# unless --include-proof is passed explicitly.
+sources:
+  - name: full_rollout
+    pattern: "model_core_*_summary.csv"
+    status: full
+  - name: calibration
+    pattern: "calibration_summary.csv"
+    status: full
+  - name: events
+    pattern: "events_summary.csv"
+    status: full
+  - name: proof_rollout
+    pattern: "model_proof_*_summary.csv"
+    status: proof
+
+protocol_note: >-
+  Строки добавляются только фактическими прогонами: `cellbench evaluate
+  --output-prefix model_core_…` (полный прогон), `cellbench calibrate`,
+  `cellbench events-eval`. Proof-прогоны (малый бюджет оптимизации, один seed)
+  не являются рейтингом и по умолчанию скрыты.
+
+pending_note: >-
+  Полные прогоны ожидают доступа к GPU. Лидерборд пуст намеренно: строки
+  появятся только из фактических результатов, без ручного редактирования.

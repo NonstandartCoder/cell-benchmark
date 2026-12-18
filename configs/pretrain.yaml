@@ -1,0 +1,56 @@
+horizons: [1, 5, 10, 20, 50]
+models: [persistence, constant_velocity]
+max_windows_per_sequence: 4
+window_stride: 25
+neighbor_count: 6
+seed: 42
+graph:
+  # Adjacency used by conversion (edges.csv.gz), models and topology metrics.
+  modes: [knn, radius]
+  neighbors: 6
+  radius: 0.05          # fraction of the frame diagonal
+  topology_match_distance: 0.05
+calibration:
+  members: 8            # ensemble size per window
+  levels: [0.5, 0.8, 0.9, 0.95]
+  max_windows_per_sequence: 4
+events:
+  division_tolerance_frames: 2
+  death_tolerance_frames: 2
+training:
+  seed: 42
+  prw: {max_examples_per_sequence: 256}
+  ou: {max_examples_per_sequence: 256, ridge: 1.0e-6}
+  cpm: {max_examples_per_sequence: 32, calibration_examples: 12}
+  gnn: {steps: 300, batch_size: 4, learning_rate: 0.002, max_examples_per_sequence: 192}
+  diffusion: {steps: 400, batch_size: 4, learning_rate: 0.002, max_examples_per_sequence: 192}
+  neural_sde: {steps: 300, batch_size: 4, learning_rate: 0.002, max_examples_per_sequence: 192}
+  # SOTA tier: batched, unrolled (k-step) training with input noise
+  # (pipeline/batched_training.py). Foundation pretrains pooled on core +
+  # Synthetic-Lineage via configs/pretrain.yaml, then fine-tunes from the
+  # saved backbone (pretrained_path).
+  gns: {latent: 256, blocks: 8, steps: 3000, batch_size: 16, learning_rate: 0.001,
+        unroll: 2, noise_std: 0.003, max_examples_per_sequence: 256}
+  egnn: {latent: 128, layers: 4, steps: 3000, batch_size: 16, learning_rate: 0.001,
+         unroll: 2, noise_std: 0.003, max_examples_per_sequence: 256}
+  foundation_big: {steps: 4000, batch_size: 8, learning_rate: 0.001, max_examples_per_sequence: 256}
+corruption:
+  datasets: [DIC-C2DH-HeLa, Fluo-N2DH-SIM+]
+  jitter_px: [0, 1, 2, 4, 8]
+  drop_fraction: [0, 0.05, 0.10, 0.20]
+  horizons: [5, 20, 50]
+  max_windows_per_sequence: 2
+noise_fraction:
+  status: integrated_from_supplied_report_and_script
+  name: noise_fraction_classic_mean
+  direction: lower_is_better
+  implementation: cellbench.vendor.segmentation_noise
+  min_pairs: 15
+  variance_ddof: 0
+  epsilon: 1.0e-12
+  classic_features: [log_area, aspect_ratio, circularity, solidity, shape_index]
+  optional_features: [H2, H3, H4, H5, H6, H7, H8, H9, H10]
+  classic_aggregation: unweighted_mean_over_five_features
+  reporting_requirements: [n, coverage, median_iou, border_fraction, missing, merged]
+  historical_results: results/nf_historical.csv
+  pair_policy: configs/segmentation_mvp.yaml

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cell-dynamics-benchmark"
+version = "0.4.4"
+description = "Reproducible rollout, event and corruption benchmark for cell-population dynamics"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "scipy>=1.10",
+  "scikit-learn>=1.4",
+  "tifffile>=2023.7.10",
+  "imagecodecs>=2023.1.23",
+  "PyYAML>=6.0",
+  "requests>=2.31",
+  "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+neural = ["torch>=2.2"]
+
+[project.scripts]
+cellbench = "cellbench.cli:main"
+cellbench-segmentation-noise = "cellbench.vendor.segmentation_noise:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
