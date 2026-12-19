@@ -96,9 +96,9 @@ def render_leaderboard_markdown(
     header.append("")
 
     if leaderboard.empty:
-        header.append(config.get("pending_note", "Полные прогоны ожидают доступа к GPU; пока лидерборд пуст."))
+        header.append(config.get("pending_note", "Full runs are pending GPU access; the leaderboard is empty for now."))
         header.append("")
-        header.append("Колонки, которые появятся после полных прогонов:")
+        header.append("Columns that will appear after the full runs:")
         for column in config.get("columns", []):
             marker = {"lower_is_better": "↓", "higher_is_better": "↑", "closer_to_nominal_is_better": "↔", "context": "·"}.get(
                 column.get("direction"), "·"
@@ -115,7 +115,7 @@ def render_leaderboard_markdown(
         ordered = leaderboard.sort_values(["dataset", "model"]).rename(columns=column_titles)
         rows.append(_markdown_table(ordered, {column_titles.get(key, key): value for key, value in formats.items()}))
     body = "\n\n".join(rows)
-    footer = ["", f"Сгенерировано: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} · статусы прогонов: "
+    footer = ["", f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} · run statuses: "
               f"{sorted(set(leaderboard['run_status'])) if 'run_status' in leaderboard else []}"]
     return "\n".join(header) + body + "\n" + "\n".join(footer)
 

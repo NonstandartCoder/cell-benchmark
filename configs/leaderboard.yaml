@@ -6,60 +6,60 @@ status: scaffold_pending_full_runs
 # Metrics marked '·' are context columns (spread/runtime), not ranked.
 columns:
   - key: dataset
-    title: Набор
+    title: Dataset
     direction: context
-    description: core-набор CTC или синтетический lineage-сценарий
+    description: CTC core set or synthetic lineage scenario
     format: ""
   - key: model
-    title: Модель
+    title: Model
     direction: context
-    description: метод из реестра моделей
+    description: method from the model registry
     format: ""
   - key: run_status
-    title: Статус прогона
+    title: Run status
     direction: context
-    description: full (полный прогон, несколько seed), proof (smoke-проверка исполняемости)
+    description: full (full run, several seeds), proof (executability smoke check)
     format: ""
   - key: auc_error
-    title: AUC ошибки (↓)
+    title: Error AUC (down)
     direction: lower_is_better
-    description: площадь под кривой нормированного RMSE роллаута
+    description: area under the normalized rollout RMSE curve
   - key: mean_pred_to_truth
-    title: Pred→GT (↓)
+    title: Pred->GT (down)
     direction: lower_is_better
-    description: "однонаправленная ошибка: среднее расстояние от каждой предсказанной клетки до ближайшей эталонной"
+    description: "one-way error: mean distance from each predicted cell to the nearest reference cell"
   - key: mean_truth_to_pred
-    title: GT→Pred (↓)
+    title: GT->Pred (down)
     direction: lower_is_better
-    description: "однонаправленная ошибка: среднее расстояние от каждой эталонной клетки до ближайшей предсказанной"
+    description: "one-way error: mean distance from each reference cell to the nearest predicted cell"
   - key: mean_coverage
-    title: Покрытие (↑)
+    title: Coverage (up)
     direction: higher_is_better
-    description: доля стартовых треков, сопоставленных с эталоном на горизонте
+    description: fraction of starting tracks matched to the reference at the horizon
   - key: mean_count_mae
-    title: MAE числ. (↓)
+    title: Count MAE (down)
     direction: lower_is_better
-    description: средняя абсолютная ошибка численности популяции
+    description: mean absolute population-count error
   - key: mean_topology_edge_f1
-    title: Топология F1 (↑)
+    title: Topology F1 (up)
     direction: higher_is_better
-    description: F1 рёбер радиусного графа сцены между предсказанием и эталоном
+    description: edge F1 of the scene radius graph between prediction and reference
   - key: mean_msd_rel_error
-    title: MSD откл. (↓)
+    title: MSD dev. (down)
     direction: lower_is_better
-    description: относительное отклонение кривой среднего квадрата смещения
+    description: relative deviation of the mean-squared-displacement curve
   - key: mean_vacf_curve_rmse
-    title: VACF RMSE (↓)
+    title: VACF RMSE (down)
     direction: lower_is_better
-    description: RMSE между кривыми автокорреляции скорости
+    description: RMSE between velocity-autocorrelation curves
   - key: mean_neighbor_exchange_w1
-    title: Перестройки W1 (↓)
+    title: Neighbor exchange W1 (down)
     direction: lower_is_better
-    description: Wasserstein-1 между распределениями обновления соседей
+    description: Wasserstein-1 between neighbor-rearrangement distributions
   - key: mean_speed_w1
-    title: Скорости W1 (↓)
+    title: Speeds W1 (down)
     direction: lower_is_better
-    description: Wasserstein-1 между распределениями пошаговых скоростей
+    description: Wasserstein-1 between per-step speed distributions
 
 # Result sources. status labels appear in the table; proof runs are excluded
 # unless --include-proof is passed explicitly.
@@ -78,11 +78,11 @@ sources:
     status: proof
 
 protocol_note: >-
-  Строки добавляются только фактическими прогонами: `cellbench evaluate
-  --output-prefix model_core_…` (полный прогон), `cellbench calibrate`,
-  `cellbench events-eval`. Proof-прогоны (малый бюджет оптимизации, один seed)
-  не являются рейтингом и по умолчанию скрыты.
+  Rows are added only by actual runs: `cellbench evaluate
+  --output-prefix model_core_...` (full run), `cellbench calibrate`,
+  `cellbench events-eval`. Proof runs (small optimization budget, single
+  seed) are not a ranking and are hidden by default.
 
 pending_note: >-
-  Полные прогоны ожидают доступа к GPU. Лидерборд пуст намеренно: строки
-  появятся только из фактических результатов, без ручного редактирования.
+  Full runs are pending GPU access. The leaderboard is intentionally empty:
+  rows will come from actual results only, never from manual edits.

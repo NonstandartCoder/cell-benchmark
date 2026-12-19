@@ -27,8 +27,7 @@ def test_cpm_motility_pushes_cells_along_velocity_axis():
 
 
 def test_foundation_attention_mixes_cells():
-    """
-    The transformer encoder must see the whole population as one sequence.
+    """The transformer encoder must see the whole population as one sequence.
 
     Regression: tokens were fed as [n_cells, dim], making batch=n_cells and
     seq_len=1, so self-attention was a no-op. The hook asserts the attention

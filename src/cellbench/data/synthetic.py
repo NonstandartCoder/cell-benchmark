@@ -1,5 +1,4 @@
-"""
-Synthetic lineage scenarios with complete birth/division/death ground truth.
+"""Synthetic lineage scenarios with complete birth/division/death ground truth.
 
 CTC tracking data has no death labels: a track that ends may have left the
 field, been lost by the tracker or actually died. Event metrics for death

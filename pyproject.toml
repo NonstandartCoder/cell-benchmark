@@ -18,10 +18,12 @@ dependencies = [
   "PyYAML>=6.0",
   "requests>=2.31",
   "matplotlib>=3.7",
+  "torch>=2.2",
 ]
 
 [project.optional-dependencies]
 neural = ["torch>=2.2"]
+ml = ["scikit-learn>=1.4"]
 
 [project.scripts]
 cellbench = "cellbench.cli:main"
@@ -29,3 +31,6 @@ cellbench-segmentation-noise = "cellbench.vendor.segmentation_noise:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]

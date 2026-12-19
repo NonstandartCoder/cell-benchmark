@@ -20,7 +20,7 @@ COLORS = {
 
 def _markdown_table(frame: pd.DataFrame) -> str:
     if frame.empty:
-        return "Нет данных."
+        return "No data."
     columns = list(frame.columns)
     lines = ["| " + " | ".join(columns) + " |", "|" + "|".join(["---"] * len(columns)) + "|"]
     for row in frame.itertuples(index=False, name=None):
@@ -30,8 +30,8 @@ def _markdown_table(frame: pd.DataFrame) -> str:
 
 def _summary_display(summary: pd.DataFrame) -> pd.DataFrame:
     display = summary[["dataset", "model", "auc_error", "long_short_growth", "mean_coverage", "mean_count_mae"]].copy()
-    display.columns = ["Набор", "Модель", "AUC ошибки", "Рост long/short", "Покрытие", "MAE числа клеток"]
-    for column in ["AUC ошибки", "Рост long/short", "Покрытие", "MAE числа клеток"]:
+    display.columns = ["Dataset", "Model", "Error AUC", "Long/short growth", "Coverage", "Cell-count MAE"]
+    for column in ["Error AUC", "Long/short growth", "Coverage", "Cell-count MAE"]:
         display[column] = display[column].map(lambda value: f"{value:.4f}")
     return display
 
@@ -47,9 +47,9 @@ def _plot_clean(by_horizon: pd.DataFrame, path: Path) -> None:
             linestyle="-" if model == "persistence" else "--",
             label=f"{dataset} · {model}",
         )
-    ax.set_title("Ошибка baseline-роллаута по горизонту")
-    ax.set_xlabel("Горизонт h, кадров")
-    ax.set_ylabel("Нормированный RMSE положения")
+    ax.set_title("Baseline rollout error by horizon")
+    ax.set_xlabel("Horizon h, frames")
+    ax.set_ylabel("Normalized position RMSE")
     ax.grid(alpha=0.25)
     ax.legend(fontsize=8, ncol=2)
     fig.tight_layout()
@@ -67,15 +67,15 @@ def _plot_corruption(by_horizon: pd.DataFrame, path: Path) -> None:
         axes[0].plot(jitter["jitter_px"], jitter["rmse_normalized"], marker="o", color=color, label=dataset)
         axes[1].plot(drop["drop_fraction"], drop["rmse_normalized"], marker="o", color=color, label=dataset)
         axes[2].plot(drop["drop_fraction"], drop["coverage"], marker="o", color=color, label=dataset)
-    axes[0].set_title(f"Дрожание центроидов, h={maximum_horizon}")
-    axes[0].set_xlabel("σ jitter, пикселей")
-    axes[1].set_title(f"Пропуск объектов, h={maximum_horizon}")
-    axes[1].set_xlabel("Доля удалённых объектов")
-    axes[2].set_title(f"Покрытие треков, h={maximum_horizon}")
-    axes[2].set_xlabel("Доля удалённых объектов")
-    axes[0].set_ylabel("Нормированный RMSE")
-    axes[1].set_ylabel("Нормированный RMSE")
-    axes[2].set_ylabel("Доля сопоставленных стартовых треков")
+    axes[0].set_title(f"Centroid jitter, h={maximum_horizon}")
+    axes[0].set_xlabel("σ jitter, pixels")
+    axes[1].set_title(f"Object dropout, h={maximum_horizon}")
+    axes[1].set_xlabel("Dropped-object fraction")
+    axes[2].set_title(f"Track coverage, h={maximum_horizon}")
+    axes[2].set_xlabel("Dropped-object fraction")
+    axes[0].set_ylabel("Normalized RMSE")
+    axes[1].set_ylabel("Normalized RMSE")
+    axes[2].set_ylabel("Fraction of matched starting tracks")
     for ax in axes:
         ax.grid(alpha=0.25)
         ax.legend(fontsize=8)
@@ -95,10 +95,10 @@ def generate_report(results_root: Path, destination: Path) -> None:
     if candidate_path.exists():
         candidate = pd.read_csv(candidate_path)
         candidate_section = (
-            "## Baseline для MVP-кандидата\n\n"
-            "Fluo-C2DL-MSC проверен как источник tracking GT, но остаётся кандидатом "
-            "до all-model whole-cell/coverage/border аудита. Эти значения не входят "
-            "в core-сводку выше и не являются принятием набора в сегментационный MVP.\n\n"
+            "## MVP-candidate baseline\n\n"
+            "Fluo-C2DL-MSC was checked as a tracking-GT source but remains a candidate "
+            "until the all-model whole-cell/coverage/border audit. These values are not part of "
+            "the core summary above and do not accept the dataset into the segmentation MVP.\n\n"
             + _markdown_table(_summary_display(candidate))
         )
         candidate_horizons_path = results_root / "candidate_rollout_by_horizon.csv"
@@ -107,19 +107,19 @@ def generate_report(results_root: Path, destination: Path) -> None:
             if max(candidate_horizons) < 50:
                 horizon_text = ", ".join(str(value) for value in candidate_horizons)
                 candidate_section += (
-                    f"\n\nГоризонты кандидата: h = {horizon_text}. Обе серии MSC содержат "
-                    "по 48 кадров, поэтому h = 50 недоступен; candidate AUC нельзя "
-                    "напрямую сравнивать с core AUC на h = 1–50."
+                    f"\n\nCandidate horizons: h = {horizon_text}. Both MSC series contain "
+                    "48 frames each, so h = 50 is unavailable; the candidate AUC cannot be "
+                    "compared directly with the core AUC on h = 1-50."
                 )
         candidate_validation_path = results_root / "candidate_validation.json"
         if candidate_validation_path.exists():
             candidate_validation = json.loads(candidate_validation_path.read_text(encoding="utf-8"))
             candidate_sequences = [sequence for dataset in candidate_validation for sequence in dataset["sequences"]]
             candidate_section += (
-                f"\n\nКонвертировано последовательностей: **{len(candidate_sequences)}**; "
-                f"кадров: **{sum(row['frames'] for row in candidate_sequences)}**; "
-                f"экземпляров: **{sum(row['instances'] for row in candidate_sequences)}**; "
-                f"треков: **{sum(row['tracks'] for row in candidate_sequences)}**; "
+                f"\n\nConverted sequences: **{len(candidate_sequences)}**; "
+                f"frames: **{sum(row['frames'] for row in candidate_sequences)}**; "
+                f"instances: **{sum(row['instances'] for row in candidate_sequences)}**; "
+                f"tracks: **{sum(row['tracks'] for row in candidate_sequences)}**; "
                 f"division links: **{sum(row['division_links'] for row in candidate_sequences)}**."
             )
 
@@ -131,16 +131,16 @@ def generate_report(results_root: Path, destination: Path) -> None:
             velocity = indexed.loc["constant_velocity", "auc_error"]
             winner = "constant_velocity" if velocity < persistence else "persistence"
             comparisons.append(
-                f"- **{dataset}:** меньший AUC ошибки у `{winner}` "
-                f"({min(persistence, velocity):.4f} против {max(persistence, velocity):.4f})."
+                f"- **{dataset}:** lower error AUC for `{winner}` "
+                f"({min(persistence, velocity):.4f} vs {max(persistence, velocity):.4f})."
             )
 
-    corruption_section = "Corruption-тест не запускался."
+    corruption_section = "Corruption test was not run."
     corruption_path = results_root / "corruption_by_horizon.csv"
     if corruption_path.exists():
         corruption = pd.read_csv(corruption_path)
         _plot_corruption(corruption, results_root / "corruption.png")
-        corruption_section = "![Corruption-тесты](corruption.png)\n\nТесты выполнены парно на тех же стартовых окнах. При object drop RMSE считается только по сохранившимся совпадениям, поэтому его снижение не означает улучшение модели: потерю объектов нужно читать через coverage и count error. Это проверка pipeline, а не метрика Арины."
+        corruption_section = "![Corruption tests](corruption.png)\n\nTests were run in pairs on the same starting windows. Under object dropout RMSE is computed only over surviving matches, so its decrease does not mean the model improved: object loss must be read through coverage and count error. This is a pipeline check, not the Noise Fraction metric."
 
     nf_section = ""
     nf_path = results_root / "nf_historical.csv"
@@ -148,14 +148,14 @@ def generate_report(results_root: Path, destination: Path) -> None:
         from ..segmentation.report import generate_nf_report
         generate_nf_report(nf_path, results_root)
         nf_section = (
-            "## Ось устойчивости к сегментации: метрика Арины\n\n"
-            "Интегрирована исходная Noise Fraction без изменения формулы. "
-            "Ниже — предоставленные Ариной pooled-результаты на CTC train, "
-            "а не независимо воспроизведённые из исходных масок значения. "
-            "Подробное определение и ограничения: [NF.md](NF.md).\n\n"
+            "## Segmentation-robustness axis: Noise Fraction\n\n"
+            "The original Noise Fraction is integrated without changing the formula. "
+            "Below are the pooled results supplied by an external collaborator on CTC train, "
+            "not values independently reproduced from the original masks. "
+            "Full definition and limitations: [NF.md](NF.md).\n\n"
             "![Noise Fraction](nf_historical.png)\n\n"
-            "Для whole-cell MVP на U373 допустимы все три пары моделей; "
-            "на HeLa основная пара — A–B, а пары с CellSAM остаются диагностикой другого объекта."
+            "For the whole-cell MVP on U373 all three model pairs are admissible; "
+            "on HeLa the main pair is A-B, and pairs with CellSAM remain diagnostics of a different object."
         )
 
     validation_path = results_root / "validation.json"
@@ -166,41 +166,41 @@ def generate_report(results_root: Path, destination: Path) -> None:
         for dataset in validation:
             for sequence in dataset["sequences"]:
                 rows.append({
-                    "Набор": dataset["dataset"], "Seq": sequence["sequence_id"],
-                    "Кадры": sequence["frames"], "Экземпляры": sequence["instances"],
-                    "Треки": sequence["tracks"], "Division links": sequence["division_links"],
+                    "Dataset": dataset["dataset"], "Seq": sequence["sequence_id"],
+                    "Frames": sequence["frames"], "Instances": sequence["instances"],
+                    "Tracks": sequence["tracks"], "Division links": sequence["division_links"],
                 })
         table = pd.DataFrame(rows)
-        totals = table[["Кадры", "Экземпляры", "Треки", "Division links"]].sum()
+        totals = table[["Frames", "Instances", "Tracks", "Division links"]].sum()
         fmt = lambda value: f"{int(value):,}".replace(",", " ")
         validation_section = (
-            "## Проверка конвертации\n\n"
-            f"Всего: **{fmt(totals['Кадры'])} кадров**, "
-            f"**{fmt(totals['Экземпляры'])} экземпляров**, "
-            f"**{fmt(totals['Треки'])} треков**, "
+            "## Conversion check\n\n"
+            f"Total: **{fmt(totals['Frames'])} frames**, "
+            f"**{fmt(totals['Instances'])} instances**, "
+            f"**{fmt(totals['Tracks'])} tracks**, "
             f"**{fmt(totals['Division links'])} division links**."
             + "\n\n" + _markdown_table(table)
         )
 
-    text = f"""# Первые результаты cell-dynamics-benchmark v0.3
+    text = f"""# First results of cell-dynamics-benchmark v0.3
 
-## Что уже работает
+## What already works
 
-Выполнены загрузка официальных CTC training-архивов, конвертация tracking GT в единый формат, проверка ссылок lineage и два детерминированных baseline-роллаута. `persistence` сохраняет последнее состояние, `constant_velocity` экстраполирует последний наблюдаемый сдвиг. Будущий ground truth используется только для оценки. Это **проверка инфраструктуры** и исходный baseline-результат. Отдельные `model_proof_*` таблицы проверяют все восемь исполняемых методов, но не являются итоговым рейтингом.
+The official CTC training archives were downloaded, tracking GT was converted into a single format, lineage references were validated, and two deterministic baseline rollouts were run. `persistence` keeps the last state, `constant_velocity` extrapolates the last observed displacement. Future ground truth is used for evaluation only. This is an **infrastructure check** and the initial baseline result. Separate `model_proof_*` tables exercise all eight executable methods but are not the final ranking.
 
-![Кривые роллаута](rollout.png)
+![Rollout curves](rollout.png)
 
-## Сводные показатели
+## Summary metrics
 
 {_markdown_table(summary_display)}
 
-AUC вычислен по кривой нормированного RMSE на доступных горизонтах; меньше лучше. Рост long/short сравнивает среднюю ошибку на h ≥ 20 и h ≤ 5. Покрытие — доля стартовых треков, для которых найден эталонный трек на горизонте; ошибка численности сообщается отдельно, чтобы не скрыть исчезновение объектов внутри RMSE сопоставленных клеток.
+AUC is the area under the normalized-RMSE curve over the available horizons; lower is better. Long/short growth compares the mean error at h ≥ 20 vs h ≤ 5. Coverage is the fraction of starting tracks with a matched reference track at the horizon; the count error is reported separately so that object disappearance is not hidden inside the RMSE of matched cells.
 
 {chr(10).join(comparisons)}
 
 {candidate_section}
 
-## Первые corruption-тесты
+## First corruption tests
 
 {corruption_section}
 
@@ -208,8 +208,8 @@ AUC вычислен по кривой нормированного RMSE на д
 
 {validation_section}
 
-## Границы результата
+## Scope of the result
 
-В текущей версии оцениваются только положения размеченных CTC-треков и численность объектов. Маски real gold tracking truth не трактуются как полная морфология, а `unknown_termination` не превращается в гибель. Division links проверены структурно, но event F1 для обучаемых моделей ещё не вычисляется. Noise Fraction Арины интегрирована из исходного скрипта; её исторические pooled-значения отделены от новых rollout-результатов и требуют coverage/IoU/n при интерпретации. Условия использования данных: официальная страница [CTC](https://celltrackingchallenge.net/datasets/).
+The current version evaluates only the positions of annotated CTC tracks and the object counts. Masks and real gold tracking truth are not treated as full morphology, and `unknown_termination` is not turned into cell death. Division links were checked structurally, but event F1 for learned models is not computed yet. The Noise Fraction metric is integrated from the original script; its historical pooled values are kept separate from the new rollout results and require coverage/IoU/n when interpreting. Data usage terms: the official [CTC](https://celltrackingchallenge.net/datasets/) page.
 """
     destination.write_text(text, encoding="utf-8")

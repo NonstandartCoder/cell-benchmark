@@ -42,11 +42,11 @@ def plot_nf(csv_path: Path, output_path: Path) -> pd.DataFrame:
         ax.set_xticks(list(x))
         ax.set_xticklabels([f"{row.pair}\nn={int(row.n)}" for row in subset.itertuples()], fontsize=9)
         ax.set_title(dataset)
-        ax.set_ylabel("Noise Fraction (меньше — лучше)")
+        ax.set_ylabel("Noise Fraction (lower is better)")
         ax.set_ylim(0, max(1.25, float(subset["noise"].max()) + 0.18))
         ax.grid(axis="y", alpha=0.25)
     axes[0][0].legend(loc="upper left")
-    fig.suptitle("Метрика Арины: classic_mean NF, systematic + random", fontsize=15)
+    fig.suptitle("Noise Fraction: classic_mean NF, systematic + random", fontsize=15)
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight")
@@ -60,43 +60,43 @@ def generate_nf_report(csv_path: Path, output_dir: Path) -> Path:
     display["n"] = display["n"].astype(int)
     for column in ["noise", "systematic", "random"]:
         display[column] = display[column].map(lambda value: f"{value:.3f}")
-    display.columns = ["Набор", "Пара", "n", "NF", "Systematic", "Random"]
-    text = f"""# Метрика Арины: Noise Fraction сегментации
+    display.columns = ["Dataset", "Pair", "n", "NF", "Systematic", "Random"]
+    text = f"""# Segmentation Noise Fraction
 
-## Что интегрировано
+## What is integrated
 
-В проект перенесён без изменения предоставленный внешний `segmentation_noise.py`; его SHA-256 зафиксирован в `results/nf_provenance.json`. NF вычисляется для сопоставленных клеток-кадров по формуле `mean((x-y)^2) / (2 * (Var(concat(x,y), ddof=0) + 1e-12))`. Дополнительно вычисляются `systematic = mean(x-y)^2 / D` и `random = Var(x-y, ddof=0) / D`. Для `classic_mean` пять признаков — log area, aspect ratio, circularity, solidity и shape index — усредняются с одинаковыми весами. Минимум для расчёта — 15 совпадений. **Меньше NF — ближе форма; 0 означает совпадение; значение не является процентом шума.**
+The supplied external `segmentation_noise.py` is vendored unmodified; its SHA-256 is recorded in `results/nf_provenance.json`. NF is computed over matched cell-frames as `mean((x-y)^2) / (2 * (Var(concat(x,y), ddof=0) + 1e-12))`. `systematic = mean(x-y)^2 / D` and `random = Var(x-y, ddof=0) / D` are reported alongside. For `classic_mean`, five features — log area, aspect ratio, circularity, solidity and shape index — are averaged with equal weights. The minimum for a computation is 15 matches. **Lower NF means closer shapes; 0 means exact agreement; the value is not a percentage of noise.**
 
 ![Noise Fraction](nf_historical.png)
 
-## Присланные результаты
+## Supplied results
 
 {_table(display)}
 
-Это исторические результаты Арины на CTC train, серии 01 и 02 объединены. Отдельной валидации и официального test-прогона не было; контрольные суммы её исходных архивов не сохранились. Числа приняты как предоставленный baseline, а не представлены как независимо воспроизведённые из масок результаты. Сам скрипт проверен проектными тестами на аналитических примерах.
+These are historical collaborator results on CTC train with series 01 and 02 merged; there was no separate validation or official test run, and the checksums of the original archives were not preserved. The numbers are adopted as a supplied baseline, not presented as results independently reproduced from masks. The script itself is verified by the project tests on analytic examples.
 
-## Модели и диагностика сопоставления
+## Models and matching diagnostics
 
 - **A:** Cellpose-SAM, Cellpose 4.
-- **B:** Cellpose 3.1.1.3, `cyto3`; диаметр 65 пикселей для U373 и 117 пикселей для HeLa.
+- **B:** Cellpose 3.1.1.3, `cyto3`; diameter 65 pixels for U373 and 117 pixels for HeLa.
 - **C:** CellSAM `general` v1.2.
 
-Медианный IoU по присланному отчёту:
+Median IoU from the supplied report:
 
-| Набор | A–B | A–C | B–C |
+| Dataset | A-B | A-C | B-C |
 |---|---:|---:|---:|
 | PhC-C2DH-U373 | 0,94 | 0,86 | 0,87 |
 | DIC-C2DH-HeLa | 0,91 | 0,36 | 0,37 |
 
-Для Cellpose-SAM на U373 подходящая маска найдена для 86,5% TRA-маркеров. Эти диагностики необходимы для интерпретации NF, но не заменяют полный coverage/missing/merged/border-отчёт для каждой модели и пары.
+For Cellpose-SAM on U373 a suitable mask was found for 86.5% of TRA markers. These diagnostics are necessary for interpreting NF, but they do not replace the full coverage/missing/merged/border report for every model and pair.
 
-## Решение для MVP
+## MVP decision
 
-На **PhC-C2DH-U373** допустимы пары A–B, A–C и B–C для whole-cell track: модели в основном сегментируют одну и ту же целую клетку. На **DIC-C2DH-HeLa** в MVP входит A–B; пары с CellSAM отмечены как `diagnostic_only_different_object`, поскольку CellSAM часто выделяет ядро вместо целой клетки. Медианная площадь CellSAM на HeLa составила 36% от Cellpose-SAM по отчёту Арины. Синтетический Fluo-N2DH-SIM+ остаётся отдельным nuclear track. BF-C2DL-MuSC и Fluo-C2DL-MSC — кандидаты до аудита всех моделей, а не автоматически принятые MVP-наборы.
+On **PhC-C2DH-U373** pairs A-B, A-C and B-C are admissible for the whole-cell track: the models mostly segment the same whole cell. On **DIC-C2DH-HeLa** the MVP pair is A-B; pairs with CellSAM are marked `diagnostic_only_different_object` because CellSAM often selects the nucleus instead of the whole cell. The median CellSAM area on HeLa was 36% of Cellpose-SAM per the collaborator report. Synthetic Fluo-N2DH-SIM+ remains a separate nuclear track. BF-C2DL-MuSC and Fluo-C2DL-MSC remain candidates until the all-model audit, not automatically accepted MVP sets.
 
-## Обязательные ограничения
+## Mandatory limitations
 
-NF условен на успешном сопоставлении двух масок и сам не измеряет полноту. Для каждого нового запуска необходимо сообщать `n`, coverage по всем TRA-маркерам, медианный IoU, missing/merged и border-contact. Нельзя выбирать датасет только по минимальному NF: модель с большим числом пропусков может получить обманчиво малое расхождение на оставшихся клетках. Объединённые клетки-кадры не являются независимыми биологическими повторностями; для подтвердительного сравнения нужен bootstrap по последовательностям и заранее зафиксированный split.
+NF is conditional on successful mask matching and does not measure completeness by itself. For every new run it is mandatory to report `n`, coverage over all TRA markers, median IoU, missing/merged and border contact. Do not select a dataset by minimal NF alone: a model with many drops can get a deceptively small disagreement on the remaining cells. Merged cell-frames are not independent biological replicates; confirmatory comparisons need a sequence-level bootstrap and a pre-registered split.
 """
     destination = output_dir / "NF.md"
     destination.write_text(text, encoding="utf-8")
